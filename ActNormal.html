@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ACT NORMAL 3D | تصرف طبيعي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Black+Ops+One&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Cairo', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0f19;
+    }
+    .font-title {
+      font-family: 'Black Ops One', 'Cairo', sans-serif;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 999px; }
+
+    .steam-panel {
+      background: rgba(15, 20, 30, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    }
+    .btn-action {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+    }
+    .btn-action:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+    }
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-anim { animation: floatBadge 2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="text-white">
+
+  <!-- 3D Viewport -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Flashbang Whiteout Overlay -->
+  <div id="flash-overlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 transition-opacity duration-300 z-40"></div>
+
+  <!-- Toast Banner Container -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- ==================== 1. STEAM-STYLE MAIN TITLE SCREEN (CONTINUE) ==================== -->
+  <div id="screen-title" class="fixed inset-0 z-30 flex flex-col justify-between p-5 sm:p-10 bg-gradient-to-r from-black/85 via-black/45 to-transparent">
+    <!-- Top Header -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black tracking-wider">STEAM EDITION 3D</span>
+        <span id="peer-status-badge" class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">● شبكة الأصدقاء جاهزة</span>
+      </div>
+      <div class="steam-panel px-3.5 py-2 rounded-xl flex items-center gap-2">
+        <span class="text-xs text-gray-400">اسمك:</span>
+        <input id="input-player-name" type="text" maxlength="14" value="أبو شنب"
+          class="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold text-white w-28 sm:w-36 focus:outline-none focus:border-amber-400" />
+      </div>
+    </div>
+
+    <!-- Main Title & CONTINUE Button -->
+    <div class="my-auto max-w-lg flex flex-col gap-5">
+      <div>
+        <h1 class="font-title text-5xl sm:text-7xl tracking-wider text-white drop-shadow-[0_6px_0_rgba(0,0,0,0.9)] leading-none">
+          ACT <span class="text-amber-400">NORMAL</span>
+        </h1>
+        <h2 class="text-2xl sm:text-3xl font-black text-gray-200 mt-1">تصرف طبيعي — غرفة الانتظار والمهمات</h2>
+        <p class="text-xs sm:text-sm text-gray-300 mt-2 leading-relaxed">
+          ادخل إلى الغرفة، تحكم بكمبيوتر المابات، تواصل مع أصدقائك بالمايك والشات، وتخفَّ وسط الموظفين دون أن يكتشفك الشرطي!
+        </p>
+      </div>
+
+      <!-- Primary CONTINUE Button -> Enters 3D Lobby Room -->
+      <div class="flex flex-col gap-3">
+        <button id="btn-continue-lobby" class="btn-action w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-gray-950 font-black text-xl sm:text-2xl flex items-center justify-between">
+          <span class="flex items-center gap-3">
+            <span>▶</span>
+            <span>CONTINUE / كونتنيو</span>
+          </span>
+          <span class="text-xs bg-black/25 text-white px-3 py-1 rounded-xl font-bold">دخول الغرفة</span>
+        </button>
+
+        <!-- Join Friend's Room Directly -->
+        <div class="steam-panel p-3 rounded-2xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input id="input-join-code" type="text" maxlength="6" placeholder="أدخل رمز غرفة صديقك..."
+            class="flex-1 bg-gray-900/90 border border-gray-700 rounded-xl px-4 py-2.5 text-center font-black uppercase tracking-widest text-sm text-amber-300 focus:outline-none focus:border-amber-400" />
+          <button id="btn-join-friend-room" class="btn-action px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-black text-sm whitespace-nowrap">
+            👥 انضم لصديقك
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Controls Hint -->
+    <div class="text-xs text-gray-400 flex flex-wrap gap-4">
+      <span><b class="text-white">WASD</b> حركة</span>
+      <span><b class="text-white">E</b> تفاعل / كمبيوتر / سرقة</span>
+      <span><b class="text-white">V</b> تشغيل المايك</span>
+      <span><b class="text-white">Enter</b> شات كتابي</span>
+    </div>
+  </div>
+
+  <!-- ==================== 2. IN-GAME & LOBBY HUD ==================== -->
+  <div id="hud-overlay" class="fixed inset-0 z-20 pointer-events-none hidden flex-col justify-between p-3 sm:p-5">
+    
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      
+      <!-- Left: Room Info, Mic Button & Copy Code -->
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <div class="steam-panel px-3.5 py-2 rounded-2xl flex items-center gap-2.5">
+          <div>
+            <span class="text-[10px] text-gray-400 block">رمز الغرفة (للأصدقاء)</span>
+            <span id="hud-room-code" class="text-sm sm:text-base font-black tracking-widest text-amber-400">----</span>
+          </div>
+          <button id="btn-copy-room" class="px-2.5 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold border border-gray-600">
+            📋 نسخ
+          </button>
+        </div>
+
+        <!-- Voice Mic Toggle -->
+        <button id="btn-toggle-mic" class="btn-action steam-panel px-3.5 py-2.5 rounded-2xl flex items-center gap-2 text-xs sm:text-sm font-bold border-gray-600">
+          <span id="mic-icon" class="text-base">🎙️</span>
+          <span id="mic-label">المايك مغلق [V]</span>
+        </button>
+
+        <!-- Connected Players Counter -->
+        <div class="steam-panel px-3 py-2 rounded-2xl text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+          <span>👥</span>
+          <span id="hud-players-count">1 متصل</span>
+        </div>
+      </div>
+
+      <!-- Center: Match Timers & Role (Only shown during active match) -->
+      <div id="hud-match-stats" class="hidden flex-wrap items-center gap-2">
+        <div class="steam-panel px-3.5 py-2 rounded-2xl flex items-center gap-2">
+          <span id="hud-role-emoji" class="text-2xl">🕵️</span>
+          <div>
+            <span id="hud-role-name" class="text-xs sm:text-sm font-black text-amber-400 block">أنت الحرامي</span>
+            <span id="hud-stolen-progress" class="text-[11px] text-gray-300">المسروقات: 0 / 6</span>
+          </div>
+        </div>
+
+        <div class="steam-panel px-3 py-2 rounded-2xl text-center">
+          <span class="text-[10px] text-gray-400 block">الوقت</span>
+          <span id="hud-timer-clock" class="text-base sm:text-lg font-black text-white">03:00</span>
+        </div>
+
+        <div id="hud-whistle-card" class="steam-panel px-3 py-2 rounded-2xl text-center border-amber-500/40">
+          <span class="text-[10px] text-amber-300 block">صفارة الإنذار</span>
+          <span id="hud-whistle-clock" class="text-base sm:text-lg font-black text-amber-400">40s</span>
+        </div>
+
+        <div id="hud-ammo-card" class="hidden steam-panel px-3 py-2 rounded-2xl text-center border-rose-500/40">
+          <span class="text-[10px] text-rose-300 block">طلقات الشرطي</span>
+          <span id="hud-ammo-count" class="text-base sm:text-lg font-black text-rose-400">3 / 3</span>
+        </div>
+      </div>
+
+      <!-- Right: Leave / Back to Lobby -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="btn-back-lobby" class="hidden steam-panel hover:bg-amber-900/50 px-3 py-2.5 rounded-2xl text-xs font-bold text-amber-300">
+          🏠 العودة للغرفة
+        </button>
+        <button id="btn-exit-title" class="steam-panel hover:bg-rose-900/50 px-3 py-2.5 rounded-2xl text-xs font-bold text-rose-300">
+          خروج ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Contextual Interaction Prompt -->
+    <div class="flex flex-col items-center gap-3 my-auto">
+      <div id="crosshair-dot" class="w-2 h-2 rounded-full bg-white/70 border border-black/50"></div>
+      <div id="interact-prompt" class="hidden steam-panel px-5 py-2.5 rounded-full border-amber-400/60 text-amber-300 font-black text-xs sm:text-sm float-anim">
+        [E] استخدام الكمبيوتر
+      </div>
+    </div>
+
+    <!-- Bottom Row: Live Text Chat + Mobile Joystick + Action Buttons -->
+    <div class="flex items-end justify-between gap-3">
+      
+      <!-- Live Text Chat Box -->
+      <div class="pointer-events-auto steam-panel w-64 sm:w-80 rounded-2xl p-2.5 flex flex-col gap-2">
+        <div id="chat-messages" class="h-24 sm:h-28 overflow-y-auto space-y-1 text-xs pr-1">
+          <div class="text-amber-300 font-bold">النظام: مرحباً بك في غرفة الانتظار! اقترب من الكمبيوتر واضغط E لاختيار الماب.</div>
+        </div>
+        <form id="chat-form" class="flex gap-1.5">
+          <input id="chat-input" type="text" maxlength="80" placeholder="اكتب رسالة [Enter]..."
+            class="flex-1 bg-gray-900/90 border border-gray-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500 text-gray-950 font-black text-xs">إرسال</button>
+        </form>
+      </div>
+
+      <!-- Mobile Touch Joystick (Visible on touch devices / small screens) -->
+      <div id="touch-joystick" class="sm:hidden pointer-events-auto relative w-24 h-24 rounded-full bg-white/10 border border-white/25 flex items-center justify-center touch-none">
+        <div id="touch-knob" class="w-10 h-10 rounded-full bg-amber-400/85 pointer-events-none"></div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
+        <button id="btn-hud-interact" class="btn-action px-4 py-3 rounded-2xl bg-amber-500 text-gray-950 font-black text-xs sm:text-sm flex flex-col items-center">
+          <span class="text-base">🖐️</span>
+          <span>تفاعل [E]</span>
+        </button>
+
+        <button id="btn-hud-morph" class="hidden btn-action px-3.5 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-xs sm:text-sm flex flex-col items-center">
+          <span class="text-base">🎭</span>
+          <span id="txt-morph-cd">تنكر [Q]</span>
+        </button>
+
+        <button id="btn-hud-flash" class="hidden btn-action px-3.5 py-3 rounded-2xl bg-cyan-600 text-white font-bold text-xs sm:text-sm flex flex-col items-center">
+          <span class="text-base">⚡</span>
+          <span id="txt-flash-cd">فلاش [F]</span>
+        </button>
+
+        <button id="btn-hud-shoot" class="hidden btn-action px-4 py-3 rounded-2xl bg-rose-600 text-white font-black text-xs sm:text-sm flex flex-col items-center">
+          <span class="text-base">🔫</span>
+          <span>إطلاق النار</span>
+        </button>
+
+        <button id="btn-hud-walkmode" class="btn-action steam-panel px-3.5 py-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex flex-col items-center">
+          <span class="text-base">🚶</span>
+          <span id="txt-walk-mode">مشي طبيعي</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. COMPUTER TERMINAL MODAL (MAPS & SETTINGS) ==================== -->
+  <div id="modal-computer" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+    <div class="steam-panel w-full max-w-4xl rounded-3xl border-2 border-cyan-500/40 overflow-hidden flex flex-col max-h-[92vh]">
+      
+      <!-- Computer Monitor Top Bar -->
+      <div class="bg-gray-950 px-5 py-3 border-b border-gray-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+          <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+          <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          <span class="text-xs sm:text-sm font-black text-cyan-400 mr-2">🖥️ نظام التحكم بالمهمات — ACT NORMAL OS</span>
+        </div>
+        <button id="btn-close-computer" class="px-3 py-1 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold">إغلاق الشاشة ✕</button>
+      </div>
+
+      <!-- Computer Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left 7 Cols: Map Selector (5 Distinct Maps) -->
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <h3 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+            <span>🗺️</span>
+            <span>اختر الماب (الخريطة):</span>
+          </h3>
+
+          <div id="maps-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Map 1 -->
+            <button data-map="office" class="map-card text-right p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-500/15 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🏢</span>
+                <span class="text-[10px] bg-amber-400 text-gray-950 px-2 py-0.5 rounded-full font-black">مختار</span>
+              </div>
+              <div class="font-black text-sm text-white mt-1.5">مبنى المكاتب (Office)</div>
+              <p class="text-[11px] text-gray-300 mt-0.5">مكاتب، شاشات كمبيوتر، برادات ماء، وغرف اجتماعات.</p>
+            </button>
+
+            <!-- Map 2 -->
+            <button data-map="museum" class="map-card text-right p-3.5 rounded-2xl border-2 border-gray-700 bg-gray-900/70 hover:border-gray-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🏛️</span>
+                <span class="text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full font-bold">كلاسيكي</span>
+              </div>
+              <div class="font-black text-sm text-white mt-1.5">المتحف الملكي (Museum)</div>
+              <p class="text-[11px] text-gray-300 mt-0.5">تماثيل ذهبية، لوحات أثرية، وصناديق عرض زجاجية.</p>
+            </button>
+
+            <!-- Map 3 -->
+            <button data-map="bank" class="map-card text-right p-3.5 rounded-2xl border-2 border-gray-700 bg-gray-900/70 hover:border-gray-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🏦</span>
+                <span class="text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full font-bold">تحدي</span>
+              </div>
+              <div class="font-black text-sm text-white mt-1.5">البنك المركزي (Central Bank)</div>
+              <p class="text-[11px] text-gray-300 mt-0.5">سبائك ذهب، خزنة حديدية، رزم أموال، وكاونترات.</p>
+            </button>
+
+            <!-- Map 4 -->
+            <button data-map="lab" class="map-card text-right p-3.5 rounded-2xl border-2 border-gray-700 bg-gray-900/70 hover:border-gray-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🧪</span>
+                <span class="text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full font-bold">خيال علمي</span>
+              </div>
+              <div class="font-black text-sm text-white mt-1.5">المختبر السري (Secret Lab)</div>
+              <p class="text-[11px] text-gray-300 mt-0.5">أنابيب طاقة متوهجة، سيرفرات، ومعدات أبحاث.</p>
+            </button>
+
+            <!-- Map 5 -->
+            <button data-map="mansion" class="map-card sm:col-span-2 text-right p-3.5 rounded-2xl border-2 border-gray-700 bg-gray-900/70 hover:border-gray-500 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-2xl">🏰</span>
+                <span class="text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded-full font-bold">واسع</span>
+              </div>
+              <div class="font-black text-sm text-white mt-1.5">قصر الأثرياء (Luxury Mansion)</div>
+              <p class="text-[11px] text-gray-300 mt-0.5">تحف فاخرة، خزائن مجوهرات، طاولات طعام ملكية، وأرائك.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Match Settings -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4 bg-gray-950/70 p-4 rounded-2xl border border-gray-800">
+          <div class="space-y-4">
+            <h3 class="text-base sm:text-lg font-black text-cyan-400">⚙️ إعدادات الجولة</h3>
+
+            <!-- Your Role -->
+            <div>
+              <label class="block text-xs font-bold text-gray-300 mb-1.5">دورك في المباراة:</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-role="thief" class="pc-role-btn py-2 px-3 rounded-xl bg-amber-500 text-gray-950 font-black text-xs">🕵️ حرامي</button>
+                <button data-role="guard" class="pc-role-btn py-2 px-3 rounded-xl bg-gray-800 text-gray-300 font-bold text-xs">👮 شرطي / حارس</button>
+              </div>
+            </div>
+
+            <!-- Number of Thieves (1 to 4) -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-gray-300">عدد الحرامية:</span>
+                <span id="val-thieves-count" class="text-amber-400 font-black">1 حرامي</span>
+              </div>
+              <input id="range-thieves" type="range" min="1" max="4" value="1" class="w-full accent-amber-500" />
+            </div>
+
+            <!-- Match Duration (2 to 7 mins) -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-gray-300">وقت الجولة:</span>
+                <span id="val-duration" class="text-cyan-400 font-black">3 دقائق</span>
+              </div>
+              <input id="range-duration" type="range" min="2" max="7" value="3" class="w-full accent-cyan-400" />
+            </div>
+
+            <!-- Bot Crowd Count (8 to 22) -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-gray-300">عدد الموظفين (البوتات):</span>
+                <span id="val-bots" class="text-emerald-400 font-black">15 موظف</span>
+              </div>
+              <input id="range-bots" type="range" min="8" max="22" value="15" class="w-full accent-emerald-400" />
+            </div>
+
+            <!-- Guard Mistakes Allowed (2 to 5) -->
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-gray-300">محاولات / طلقات الشرطي:</span>
+                <span id="val-ammo" class="text-rose-400 font-black">3 طلقات</span>
+              </div>
+              <input id="range-ammo" type="range" min="2" max="5" value="3" class="w-full accent-rose-500" />
+            </div>
+          </div>
+
+          <button id="btn-pc-start-match" class="btn-action w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-gray-950 font-black text-lg flex items-center justify-center gap-2">
+            <span>🚀</span>
+            <span>ابدأ الجولة الآن!</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. WARDROBE CHARACTER PRESETS MODAL (5 STEAM CHARACTERS) ==================== -->
+  <div id="modal-wardrobe" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="steam-panel w-full max-w-2xl rounded-3xl p-6 flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <h3 class="text-xl font-black text-amber-400">👔 خزانة الشخصيات (اختر مظهرك)</h3>
+        <button id="btn-close-wardrobe" class="px-3 py-1 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs font-bold">تم ✔</button>
+      </div>
+
+      <div id="presets-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Populated by JS matching the exact 5 Steam characters -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. END MATCH SUMMARY MODAL ==================== -->
+  <div id="modal-gameover" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="steam-panel p-7 rounded-3xl w-full max-w-md text-center flex flex-col gap-5">
+      <div id="end-emoji" class="text-6xl">🏆</div>
+      <div>
+        <h2 id="end-title" class="text-3xl font-black text-amber-400">انتهت الجولة!</h2>
+        <p id="end-desc" class="text-sm text-gray-300 mt-1">ملخص نتيجة المباراة</p>
+      </div>
+      <div class="bg-gray-900/90 p-4 rounded-2xl border border-gray-800 grid grid-cols-2 gap-3">
+        <div>
+          <span class="text-xs text-gray-400 block">المسروقات</span>
+          <span id="end-stolen" class="text-xl font-black text-emerald-400">0 / 6</span>
+        </div>
+        <div>
+          <span class="text-xs text-gray-400 block">الماب</span>
+          <span id="end-map" class="text-base font-black text-cyan-400">المكاتب</span>
+        </div>
+      </div>
+      <button id="btn-return-lobby-end" class="btn-action w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-gray-950 font-black text-lg">
+        🏠 العودة إلى غرفة الانتظار
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== COMPLETE 3D ENGINE, ANIMATIONS & MULTIPLAYER SCRIPT ==================== -->
+  <script>
+    // --- 1. WEB AUDIO SYNTHESIZED SOUND EFFECTS ---
+    class SoundFX {
+      constructor() { this.ctx = null; }
+      init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      playClick() {
+        this.init();
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.frequency.setValueAtTime(620, t);
+        o.frequency.exponentialRampToValueAtTime(300, t + 0.06);
+        g.gain.setValueAtTime(0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.06);
+      }
+      playStealPop() {
+        this.init();
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(340, t);
+        o.frequency.exponentialRampToValueAtTime(880, t + 0.16);
+        g.gain.setValueAtTime(0.25, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 0.2);
+      }
+      playWhistle() {
+        this.init();
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoG = this.ctx.createGain();
+        const g = this.ctx.createGain();
+        o.frequency.setValueAtTime(2550, t);
+        o.frequency.exponentialRampToValueAtTime(2950, t + 0.2);
+        o.frequency.exponentialRampToValueAtTime(2450, t + 0.8);
+        lfo.frequency.value = 34;
+        lfoG.gain.value = 110;
+        lfo.connect(lfoG); lfoG.connect(o.frequency);
+        g.gain.setValueAtTime(0.01, t);
+        g.gain.linearRampToValueAtTime(0.3, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); lfo.start(t);
+        o.stop(t + 0.85); lfo.stop(t + 0.85);
+      }
+      playShoot() {
+        this.init();
+        const t = this.ctx.currentTime;
+        const bufSize = this.ctx.sampleRate * 0.25;
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.045));
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1500, t);
+        filter.frequency.exponentialRampToValueAtTime(160, t + 0.25);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.45, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+        noise.connect(filter); filter.connect(g); g.connect(this.ctx.destination);
+        noise.start(t);
+      }
+      playFlash() {
+        this.init();
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.frequency.setValueAtTime(3200, t);
+        g.gain.setValueAtTime(0.2, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + 1.3);
+      }
+    }
+    const sfx = new SoundFX();
+
+    // --- 2. CHARACTER PRESETS MATCHING THE STEAM REFERENCE IMAGE ---
+    const CHARACTER_PRESETS = [
+      {
+        id: 'bald_glasses',
+        name: 'الأصلع بالنظارة (الشخصية الرئيسية)',
+        desc: 'رأس أصلع مع شعر جانبي رمادي، نظارة دائرية، سترة مفتوحة سوداء، وتيشيرت أزرق',
+        hair: 'bald_sides',
+        hairColor: '#9ca3af',
+        glasses: true,
+        mustache: false,
+        skin: '#f2d3be',
+        shirt: '#1d4ed8',
+        jacket: '#1f2937',
+        pants: '#374151',
+        shoes: '#111827'
+      },
+      {
+        id: 'brown_stache',
+        name: 'أبو شنب البني',
+        desc: 'شعر بني قصير، شوارب بنية كثيفة، بلوزة بنية، وحذاء رمادي',
+        hair: 'bowl',
+        hairColor: '#5c3317',
+        glasses: false,
+        mustache: true,
+        skin: '#eab996',
+        shirt: '#78350f',
+        jacket: null,
+        pants: '#1f2937',
+        shoes: '#6b7280'
+      },
+      {
+        id: 'blonde_cardigan',
+        name: 'الأشقر بالسترة البيج',
+        desc: 'شعر أشقر جانبي، قميص أبيض تحت سترة بيج مفتوحة وبنطلون بني',
+        hair: 'side_part',
+        hairColor: '#b45309',
+        glasses: false,
+        mustache: false,
+        skin: '#f3cfb6',
+        shirt: '#f3f4f6',
+        jacket: '#927858',
+        pants: '#4b3621',
+        shoes: '#786048'
+      },
+      {
+        id: 'blue_sweater',
+        name: 'الأزرق الهادئ',
+        desc: 'شعر داكن قصير، سترة زرقاء بأكمام طويلة، وبنطلون زيتي فاتح',
+        hair: 'short_dark',
+        hairColor: '#292524',
+        glasses: false,
+        mustache: false,
+        skin: '#eab996',
+        shirt: '#2563eb',
+        jacket: null,
+        pants: '#787156',
+        shoes: '#6b7280'
+      },
+      {
+        id: 'gray_jacket',
+        name: 'الرمادي الأنيق',
+        desc: 'شعر أسود جانبي، قميص سماوي فاتح تحت سترة رمادية مفتوحة',
+        hair: 'bald_sides',
+        hairColor: '#1f2937',
+        glasses: false,
+        mustache: false,
+        skin: '#e8c1a7',
+        shirt: '#cbd5e1',
+        jacket: '#6b7280',
+        pants: '#4b3621',
+        shoes: '#1e293b'
+      }
+    ];
+
+    // --- 3. GLOBAL GAME STATE ---
+    const state = {
+      screen: 'title', // 'title' | 'lobby' | 'match'
+      playerName: 'أبو شنب',
+      presetIndex: 0,
+      selectedMap: 'office',
+      role: 'thief',
+      thievesCount: 1,
+      matchDurationMins: 3,
+      botCount: 15,
+      guardMaxAmmo: 3,
+
+      // Match runtime
+      roundTimeLeft: 180,
+      whistleTimeLeft: 40,
+      stolenCount: 0,
+      targetSteals: 6,
+      guardAmmo: 3,
+      guardReload: 0,
+      morphCooldown: 0,
+      flashCooldown: 0,
+      isSlowWalk: true, // Default natural NPC walk speed!
+      stealAnimTimer: 0,
+      recoilAnimTimer: 0,
+
+      // Camera & Inputs
+      camYaw: Math.PI,
+      camPitch: 0.25,
+      keys: {},
+      joy: { x: 0, y: 0 },
+
+      // Multiplayer (PeerJS)
+      peer: null,
+      myPeerId: null,
+      roomCode: null,
+      isHost: false,
+      connections: {}, // peerId -> DataConnection
+      remotePlayers: {}, // peerId -> { name, preset, x, y, z, rotY, isMoving, speaking, role, meshObj }
+      localStream: null,
+      micEnabled: false
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-gray-900/95 border-gray-600 text-white',
+        warn: 'bg-amber-500/95 border-amber-200 text-gray-950 font-black',
+        danger: 'bg-rose-600/95 border-rose-200 text-white font-black',
+        success: 'bg-emerald-600/95 border-emerald-200 text-white font-black'
+      };
+      el.className = `px-4 py-2 rounded-2xl border shadow-2xl text-xs sm:text-sm text-center transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function appendChatMessage(sender, text, isSystem = false) {
+      const box = document.getElementById('chat-messages');
+      const line = document.createElement('div');
+      if (isSystem) {
+        line.className = 'text-amber-300 font-bold';
+        line.textContent = `★ ${text}`;
+      } else {
+        line.className = 'text-gray-200 leading-snug';
+        line.innerHTML = `<span class="font-black text-cyan-400">${sender}:</span> <span>${text}</span>`;
+      }
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // --- 4. THREE.JS SCENE & LIGHTING ---
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0f172a');
+    scene.fog = new THREE.Fog('#0f172a', 22, 58);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.78);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.85);
+    dirLight.position.set(14, 24, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    const d = 22;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // --- 5. AUTHENTIC "ACT NORMAL" CARTOON CAPSULE CHARACTER BUILDER ---
+    function createNameSprite(text) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(16, 12, 224, 40, 20);
+      ctx.fill();
+      ctx.font = 'bold 22px Cairo, sans-serif';
+      ctx.fillStyle = '#facc15';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.5, 0.38, 1);
+      sprite.position.y = 2.45;
+      return sprite;
+    }
+
+    function createActNormalCharacter(preset, isGuard = false, labelName = null) {
+      const root = new THREE.Group();
+      const bodyGroup = new THREE.Group(); // Tilts side-to-side during comical walk!
+      root.add(bodyGroup);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: preset.skin, roughness: 0.55 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: isGuard ? '#1e3a8a' : preset.shirt, roughness: 0.75 });
+      const jacketMat = preset.jacket && !isGuard ? new THREE.MeshStandardMaterial({ color: preset.jacket, roughness: 0.8 }) : null;
+      const pantsMat = new THREE.MeshStandardMaterial({ color: isGuard ? '#0f172a' : preset.pants, roughness: 0.8 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: preset.shoes, roughness: 0.5 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 });
+
+      // 1. Pill / Bean Torso (Signature Act Normal silhouette!)
+      const torsoGeo = new THREE.CylinderGeometry(0.28, 0.34, 0.76, 18);
+      const torso = new THREE.Mesh(torsoGeo, shirtMat);
+      torso.position.y = 1.05;
+      torso.castShadow = true;
+      torso.receiveShadow = true;
+      bodyGroup.add(torso);
+
+      // Open Jacket Flaps (like characters 1, 3, 5 in the Steam screenshot)
+      if (jacketMat) {
+        const backJacket = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.36, 0.75, 18, 1, false, Math.PI * 0.65, Math.PI * 1.7), jacketMat);
+        backJacket.position.y = 1.05;
+        backJacket.castShadow = true;
+        bodyGroup.add(backJacket);
+      }
+
+      // Guard Gold Badge
+      if (isGuard) {
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.04), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7 }));
+        badge.position.set(0.15, 1.24, 0.29);
+        bodyGroup.add(badge);
+      }
+
+      // 2. Pill / Capsule Head (Seamlessly merged above torso, matching the reference image)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.68, 0);
+      bodyGroup.add(headGroup);
+
+      const headCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.44, 18), skinMat);
+      headCyl.castShadow = true;
+      const headDome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), skinMat);
+      headDome.position.y = 0.22;
+      headDome.castShadow = true;
+      headGroup.add(headCyl, headDome);
+
+      // Big Expressive Googly White Spherical Eyes + Black Pupils!
+      const leftEyeGroup = new THREE.Group();
+      leftEyeGroup.position.set(-0.09, 0.06, 0.23);
+      const leftBall = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 14), whiteMat);
+      const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), blackMat);
+      leftPupil.position.z = 0.058;
+      leftEyeGroup.add(leftBall, leftPupil);
+
+      const rightEyeGroup = new THREE.Group();
+      rightEyeGroup.position.set(0.09, 0.06, 0.23);
+      const rightBall = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 14), whiteMat);
+      const rightPupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), blackMat);
+      rightPupil.position.z = 0.058;
+      rightEyeGroup.add(rightBall, rightPupil);
+
+      headGroup.add(leftEyeGroup, rightEyeGroup);
+
+      // Flat Horizontal Neutral Mouth (Classic Act Normal deadpan expression)
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.018, 0.02), blackMat);
+      mouth.position.set(0, -0.09, 0.255);
+      headGroup.add(mouth);
+
+      // Mustache (for Character #2)
+      if (preset.mustache && !isGuard) {
+        const stacheMat = new THREE.MeshStandardMaterial({ color: preset.hairColor || '#4a2511' });
+        const stache = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.055, 0.045), stacheMat);
+        stache.position.set(0, -0.055, 0.26);
+        headGroup.add(stache);
+      }
+
+      // Round Wire Glasses (for Character #1 - Bald Glasses Guy)
+      if (preset.glasses && !isGuard) {
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.7, roughness: 0.3 });
+        const leftRim = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.01, 8, 20), rimMat);
+        leftRim.position.set(-0.095, 0.06, 0.285);
+        const rightRim = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.01, 8, 20), rimMat);
+        rightRim.position.set(0.095, 0.06, 0.285);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.012, 0.012), rimMat);
+        bridge.position.set(0, 0.065, 0.285);
+        headGroup.add(leftRim, rightRim, bridge);
+      }
+
+      // Hair Styles (matching the 5 characters in image)
+      const hairMat = new THREE.MeshStandardMaterial({ color: preset.hairColor || '#292524', roughness: 0.85 });
+      if (isGuard) {
+        // Police Cap
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.25, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0x1e3a8a }));
+        cap.position.y = 0.26;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.18), blackMat);
+        visor.position.set(0, 0.20, 0.24);
+        headGroup.add(cap, visor);
+      } else if (preset.hair === 'bald_sides') {
+        // Bald top dome + side & back hair tufts (Exact match to center & left character in image!)
+        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.265, 0.18, 18, 1, false, Math.PI * 0.55, Math.PI * 1.9), hairMat);
+        backHair.position.y = 0.14;
+        headGroup.add(backHair);
+      } else if (preset.hair === 'bowl' || preset.hair === 'short_dark') {
+        const capHair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+        capHair.position.y = 0.21;
+        headGroup.add(capHair);
+      } else if (preset.hair === 'side_part') {
+        const topHair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+        topHair.position.set(0.02, 0.21, 0);
+        headGroup.add(topHair);
+      }
+
+      // 3. Articulated Cartoon Arms
+      const armColorMat = jacketMat || shirtMat;
+      function buildArm(sideX) {
+        const pivot = new THREE.Group();
+        pivot.position.set(sideX, 1.32, 0);
+
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.062, 0.44, 12), armColorMat);
+        upperArm.position.y = -0.22;
+        upperArm.castShadow = true;
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), skinMat);
+        hand.position.y = -0.46;
+        hand.castShadow = true;
+
+        pivot.add(upperArm, hand);
+        return pivot;
+      }
+      const leftArm = buildArm(-0.36);
+      const rightArm = buildArm(0.36);
+      bodyGroup.add(leftArm, rightArm);
+
+      // Guard Pistol
+      if (isGuard) {
+        const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.28), blackMat);
+        barrel.position.set(0, -0.46, 0.14);
+        rightArm.add(barrel);
+        rightArm.rotation.x = -Math.PI / 2.5;
+      }
+
+      // 4. Articulated Legs & Sneakers with White Laces
+      function buildLeg(sideX) {
+        const pivot = new THREE.Group();
+        pivot.position.set(sideX, 0.68, 0);
+
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.52, 12), pantsMat);
+        leg.position.y = -0.26;
+        leg.castShadow = true;
+
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.30), shoeMat);
+        shoe.position.set(0, -0.58, 0.04);
+        shoe.castShadow = true;
+
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.04, 0.31), whiteMat);
+        sole.position.set(0, -0.65, 0.04);
+
+        pivot.add(leg, shoe, sole);
+        return pivot;
+      }
+      const leftLeg = buildLeg(-0.14);
+      const rightLeg = buildLeg(0.14);
+      bodyGroup.add(leftLeg, rightLeg);
+
+      // Whistle Warning Siren Ring (Above head)
+      const whistleRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.48, 24),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      whistleRing.rotation.x = -Math.PI / 2;
+      whistleRing.position.y = 2.22;
+      whistleRing.visible = false;
+      root.add(whistleRing);
+
+      // Voice Speaking Green Ring (Above head when talking in Mic)
+      const micRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.25, 0.34, 24),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      micRing.rotation.x = -Math.PI / 2;
+      micRing.position.y = 2.28;
+      micRing.visible = false;
+      root.add(micRing);
+
+      if (labelName) {
+        root.add(createNameSprite(labelName));
+      }
+
+      return {
+        root,
+        bodyGroup,
+        headGroup,
+        leftPupil,
+        rightPupil,
+        leftArm,
+        rightArm,
+        leftLeg,
+        rightLeg,
+        whistleRing,
+        micRing,
+        isGuard,
+        preset: { ...preset },
+        walkPhase: Math.random() * Math.PI * 2,
+        blinkTimer: 1 + Math.random() * 3
+      };
+    }
+
+    // --- 6. WORLD BUILDER (3D LOBBY ROOM + 5 PLAYABLE MAPS) ---
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const colliders = [];
+    const stealables = [];
+    const interactZones = []; // For Lobby PC & Wardrobe
+
+    function clearWorld() {
+      while (worldGroup.children.length > 0) {
+        worldGroup.remove(worldGroup.children[0]);
+      }
+      colliders.length = 0;
+      stealables.length = 0;
+      interactZones.length = 0;
+    }
+
+    function addStaticBox(x, y, z, w, h, d, color, solid = true) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
+      );
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      worldGroup.add(mesh);
+      if (solid) {
+        colliders.push({
+          minX: x - w / 2 - 0.35,
+          maxX: x + w / 2 + 0.35,
+          minZ: z - d / 2 - 0.35,
+          maxZ: z + d / 2 + 0.35
+        });
+      }
+      return mesh;
+    }
+
+    function addStealableItem(nameAr, x, z, buildFn) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      buildFn(g);
+      worldGroup.add(g);
+      stealables.push({ name: nameAr, mesh: g, x, z, stolen: false });
+    }
+
+    // A) Build the 3D Lobby Room (غرفة الانتظار مع الكمبيوتر وخزانة الملابس)
+    function buildLobbyRoom() {
+      clearWorld();
+      scene.background = new THREE.Color('#111827');
+      scene.fog = new THREE.Fog('#111827', 16, 36);
+
+      // Warm Wooden Lobby Floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 18),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      worldGroup.add(floor);
+
+      const grid = new THREE.GridHelper(18, 18, 0x475569, 0x1e293b);
+      grid.position.y = 0.01;
+      worldGroup.add(grid);
+
+      // Cozy Room Walls
+      addStaticBox(0, 2, -8.5, 18, 4, 0.5, 0x1e293b); // North
+      addStaticBox(0, 2, 8.5, 18, 4, 0.5, 0x1e293b);  // South
+      addStaticBox(-8.5, 2, 0, 0.5, 4, 18, 0x1e293b); // West
+      addStaticBox(8.5, 2, 0, 0.5, 4, 18, 0x1e293b);  // East
+
+      // --- INTERACTIVE GAMING / MISSION CONTROL COMPUTER DESK ---
+      addStaticBox(0, 0.45, -6.2, 3.2, 0.9, 1.3, 0x0f172a, true);
+      // Glowing Dual Monitors
+      const mon1 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.1), new THREE.MeshStandardMaterial({ color: 0x020617 }));
+      mon1.position.set(-0.5, 1.35, -6.2);
+      const scr1 = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.68, 0.02), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.75 }));
+      scr1.position.set(-0.5, 1.35, -6.14);
+
+      const mon2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.1), new THREE.MeshStandardMaterial({ color: 0x020617 }));
+      mon2.position.set(0.75, 1.28, -6.1);
+      mon2.rotation.y = -0.25;
+      const scr2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.02), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 }));
+      scr2.position.set(0.74, 1.28, -6.04);
+      scr2.rotation.y = -0.25;
+
+      // Glowing Neon Ring on Floor in front of PC
+      const pcPad = new THREE.Mesh(
+        new THREE.RingGeometry(0.8, 1.0, 24),
+        new THREE.MeshBasicMaterial({ color: 0x06b6d4, side: THREE.DoubleSide })
+      );
+      pcPad.rotation.x = -Math.PI / 2;
+      pcPad.position.set(0, 0.03, -4.5);
+      worldGroup.add(mon1, scr1, mon2, scr2, pcPad);
+
+      interactZones.push({
+        type: 'computer',
+        prompt: '🖥️ [E] فتح كمبيوتر المابات وبدء اللعب',
+        x: 0,
+        z: -4.5,
+        radius: 2.0
+      });
+
+      // --- INTERACTIVE WARDROBE / CHARACTER STATION ---
+      addStaticBox(-6.5, 1.3, -2, 1.1, 2.6, 2.6, 0x78350f, true);
+      const mirror = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.8, 1.4),
+        new THREE.MeshStandardMaterial({ color: 0xbae6fd, metalness: 0.85, roughness: 0.1 })
+      );
+      mirror.position.set(-5.92, 1.3, -2);
+      const wardPad = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 0.95, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+      );
+      wardPad.rotation.x = -Math.PI / 2;
+      wardPad.position.set(-4.6, 0.03, -2);
+      worldGroup.add(mirror, wardPad);
+
+      interactZones.push({
+        type: 'wardrobe',
+        prompt: '👔 [E] خزانة الملابس (تغيير الشخصية)',
+        x: -4.6,
+        z: -2,
+        radius: 2.0
+      });
+
+      // Lounge Sofa & Coffee Table in Lobby
+      addStaticBox(5.5, 0.4, 2, 1.4, 0.8, 3.6, 0x475569, true);
+      addStaticBox(3.4, 0.25, 2, 1.0, 0.5, 2.2, 0x92400e, true);
+    }
+
+    // B) Build One of the 5 Playable Maps
+    function buildMatchMap(mapId) {
+      clearWorld();
+
+      const themes = {
+        office:  { bg: '#1e293b', floor: 0xcbd5e1, wall: 0xf1f5f9, accent: 0x3b82f6 },
+        museum:  { bg: '#291d18', floor: 0xfef3c7, wall: 0x78350f, accent: 0xf59e0b },
+        bank:    { bg: '#0f172a', floor: 0x94a3b8, wall: 0x1e293b, accent: 0x10b981 },
+        lab:     { bg: '#042f2e', floor: 0x115e59, wall: 0x0f766e, accent: 0x22d3ee },
+        mansion: { bg: '#2e1065', floor: 0x7f1d1d, wall: 0xfde68a, accent: 0xeab308 }
+      };
+      const t = themes[mapId] || themes.office;
+      scene.background = new THREE.Color(t.bg);
+      scene.fog = new THREE.Fog(t.bg, 24, 58);
+
+      // 34x34 Main Arena Floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(34, 34),
+        new THREE.MeshStandardMaterial({ color: t.floor, roughness: 0.78 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      worldGroup.add(floor);
+
+      const grid = new THREE.GridHelper(34, 17, 0x64748b, 0x475569);
+      grid.position.y = 0.01;
+      worldGroup.add(grid);
+
+      // Outer Perimeter Walls
+      addStaticBox(0, 2, -16, 32.5, 4, 0.5, t.wall);
+      addStaticBox(0, 2, 16, 32.5, 4, 0.5, t.wall);
+      addStaticBox(-16, 2, 0, 0.5, 4, 32.5, t.wall);
+      addStaticBox(16, 2, 0, 0.5, 4, 32.5, t.wall);
+
+      // Interior Room Partitions (creating distinct rooms & hallways)
+      addStaticBox(-4.5, 1.8, -8.5, 0.4, 3.6, 8, t.wall);
+      addStaticBox(-11.5, 1.8, -4.5, 8.5, 3.6, 0.4, t.wall);
+      addStaticBox(4.5, 1.8, 8.5, 0.4, 3.6, 8, t.wall);
+      addStaticBox(11.5, 1.8, 4.5, 8.5, 3.6, 0.4, t.wall);
+
+      // Map-Specific Props & Stealable Treasures
+      if (mapId === 'office') {
+        const desks = [
+          { n: 'كمبيوتر المكتب', x: -11, z: -11 }, { n: 'شاشة العمل', x: -7, z: -11 },
+          { n: 'جهاز المدير', x: -11, z: -7 }, { n: 'كمبيوتر المحاسبة', x: 8, z: -11 },
+          { n: 'شاشة الاستقبال', x: 12, z: -11 }, { n: 'طابعة ليزر', x: -11, z: 9 },
+          { n: 'لابتوب الموظف', x: -7, z: 11 }, { n: 'كمبيوتر الاجتماعات', x: 9, z: 11 }
+        ];
+        desks.forEach(p => {
+          addStaticBox(p.x, 0.45, p.z, 2.0, 0.9, 1.0, 0x92400e, true);
+          addStealableItem(p.n, p.x, p.z, (g) => {
+            const mon = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.5, 0.1), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+            mon.position.y = 1.2;
+            const scr = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.4, 0.02), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }));
+            scr.position.set(0, 1.2, 0.055);
+            g.add(mon, scr);
+          });
+        });
+        addStealableItem('برادة الماء', 13, 7, (g) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.1, 0.65), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+          b.position.y = 0.55;
+          const j = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.55, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 }));
+          j.position.y = 1.38;
+          g.add(b, j);
+        });
+      } else if (mapId === 'museum') {
+        const relics = [
+          { n: 'تمثال الفرعون الذهبي', x: -10, z: -10 }, { n: 'تاج الملك', x: 0, z: -11 },
+          { n: 'مزهرية أثرية', x: 10, z: -10 }, { n: 'سيف الساموراي', x: -10, z: 10 },
+          { n: 'جوهرة النيل', x: 0, z: 0 }, { n: 'درع الفارس', x: 10, z: 10 },
+          { n: 'لوحة الموناليزا', x: 12, z: -2 }, { n: 'بيضة فابرجيه', x: -12, z: 2 }
+        ];
+        relics.forEach(p => {
+          addStaticBox(p.x, 0.5, p.z, 1.1, 1.0, 1.1, 0x451a03, true);
+          addStealableItem(p.n, p.x, p.z, (g) => {
+            const gold = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.38),
+              new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2, emissive: 0xb45309, emissiveIntensity: 0.3 })
+            );
+            gold.position.y = 1.4;
+            g.add(gold);
+          });
+        });
+      } else if (mapId === 'bank') {
+        const vaults = [
+          { n: 'سبيكة ذهب صافي', x: -11, z: -11 }, { n: 'حقيبة أموال', x: -8, z: -11 },
+          { n: 'سبائك الخزنة', x: -11, z: -8 }, { n: 'صندوق مجوهرات', x: 10, z: -10 },
+          { n: 'رزم دولارات', x: 10, z: 10 }, { n: 'الماسة الزرقاء', x: 0, z: 0 },
+          { n: 'سبيكة بلاتينيوم', x: -10, z: 10 }, { n: 'خزنة محمولة', x: 12, z: 0 }
+        ];
+        vaults.forEach(p => {
+          addStaticBox(p.x, 0.45, p.z, 1.4, 0.9, 1.0, 0x334155, true);
+          addStealableItem(p.n, p.x, p.z, (g) => {
+            const bar = new THREE.Mesh(
+              new THREE.BoxGeometry(0.65, 0.28, 0.38),
+              new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.15 })
+            );
+            bar.position.y = 1.08;
+            g.add(bar);
+          });
+        });
+      } else if (mapId === 'lab') {
+        const tubes = [
+          { n: 'كبسولة الطاقة النووية', x: -10, z: -10 }, { n: 'عينة الفيروس الأزرق', x: 10, z: -10 },
+          { n: 'معالج كمومي', x: 0, z: -11 }, { n: 'بطارية البلازما', x: -10, z: 10 },
+          { n: 'جهاز الليزر', x: 10, z: 10 }, { n: 'كريستالة الفضاء', x: 0, z: 0 },
+          { n: 'قرص البيانات السري', x: -12, z: 0 }, { n: 'مصل التخفي', x: 12, z: 0 }
+        ];
+        tubes.forEach(p => {
+          addStaticBox(p.x, 0.45, p.z, 1.2, 0.9, 1.2, 0x134e4a, true);
+          addStealableItem(p.n, p.x, p.z, (g) => {
+            const core = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.22, 0.22, 0.65, 14),
+              new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.8 })
+            );
+            core.position.y = 1.28;
+            g.add(core);
+          });
+        });
+      } else {
+        // Mansion
+        const luxury = [
+          { n: 'تمثال رخامي', x: -10, z: -10 }, { n: 'ساعة ذهبية', x: 10, z: -10 },
+          { n: 'خزنة القصر', x: 0, z: -11 }, { n: 'شمعدان ملكي', x: -10, z: 10 },
+          { n: 'عقد ألماس', x: 10, z: 10 }, { n: 'تلفاز 8K', x: 0, z: 0 },
+          { n: 'تحفة فنية', x: -12, z: 0 }, { n: 'صندوق تحف', x: 12, z: 0 }
+        ];
+        luxury.forEach(p => {
+          addStaticBox(p.x, 0.45, p.z, 1.4, 0.9, 1.0, 0x78350f, true);
+          addStealableItem(p.n, p.x, p.z, (g) => {
+            const trophy = new THREE.Mesh(
+              new THREE.TorusKnotGeometry(0.24, 0.08, 48, 8),
+              new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 })
+            );
+            trophy.position.y = 1.3;
+            g.add(trophy);
+          });
+        });
+      }
+    }
+
+    // --- 7. LOCAL PLAYER & AI CROWD MANAGEMENT ---
+    let localChar = createActNormalCharacter(CHARACTER_PRESETS[state.presetIndex], false, state.playerName);
+    localChar.root.position.set(0, 0, 2);
+    scene.add(localChar.root);
+
+    function rebuildLocalChar(isGuard = false) {
+      const pos = localChar.root.position.clone();
+      const rotY = localChar.root.rotation.y;
+      scene.remove(localChar.root);
+      localChar = createActNormalCharacter(CHARACTER_PRESETS[state.presetIndex], isGuard, state.playerName);
+      localChar.root.position.copy(pos);
+      localChar.root.rotation.y = rotY;
+      scene.add(localChar.root);
+    }
+
+    const aiBots = [];
+    const patrolPoints = [
+      { x: 0, z: 0 }, { x: -9, z: -9 }, { x: 9, z: -9 }, { x: 9, z: 9 },
+      { x: -9, z: 9 }, { x: 0, z: -12 }, { x: 0, z: 12 }, { x: -12, z: 0 }, { x: 12, z: 0 }
+    ];
+
+    function clearBots() {
+      aiBots.forEach(b => scene.remove(b.char.root));
+      aiBots.length = 0;
+    }
+
+    function spawnMatchBots() {
+      clearBots();
+      const total = state.botCount;
+      for (let i = 0; i < total; i++) {
+        const preset = CHARACTER_PRESETS[i % CHARACTER_PRESETS.length];
+        const char = createActNormalCharacter(preset, false, null);
+        const wp = patrolPoints[i % patrolPoints.length];
+        char.root.position.set(wp.x + (Math.random() - 0.5) * 2.5, 0, wp.z + (Math.random() - 0.5) * 2.5);
+        scene.add(char.root);
+        aiBots.push({
+          char,
+          isGuard: false,
+          isAIThief: false,
+          target: patrolPoints[(i + 2) % patrolPoints.length],
+          wait: Math.random() * 2.5,
+          speed: 2.15,
+          suspicion: 0,
+          stealCooldown: 14 + Math.random() * 8
+        });
+      }
+
+      if (state.role === 'thief') {
+        // Spawn AI Guard
+        const gChar = createActNormalCharacter(CHARACTER_PRESETS[0], true, 'الحارس');
+        gChar.root.position.set(0, 0, -11);
+        scene.add(gChar.root);
+        aiBots.push({
+          char: gChar,
+          isGuard: true,
+          isAIThief: false,
+          target: patrolPoints[0],
+          wait: 1,
+          speed: 2.55,
+          suspicion: 0,
+          shootCd: 0
+        });
+      } else {
+        // Player is Guard -> Assign AI Thieves based on setting
+        const numThieves = Math.min(state.thievesCount, aiBots.length);
+        for (let t = 0; t < numThieves; t++) {
+          aiBots[t].isAIThief = true;
+        }
+      }
+    }
+
+    // --- 8. PROCEDURAL "ACT NORMAL" CARTOON ANIMATIONS ---
+    function updateCharacterAnimation(char, isMoving, isFast, dt, nowSec) {
+      // 1. Googly Eyes Blink & Look Around
+      char.blinkTimer -= dt;
+      if (char.blinkTimer <= 0) {
+        char.blinkTimer = 2.5 + Math.random() * 3.5;
+        char.leftPupil.parent.scale.y = 0.1;
+        char.rightPupil.parent.scale.y = 0.1;
+        setTimeout(() => {
+          if (char.leftPupil) {
+            char.leftPupil.parent.scale.y = 1;
+            char.rightPupil.parent.scale.y = 1;
+          }
+        }, 120);
+      }
+      const lookX = Math.sin(nowSec * 1.4 + char.walkPhase) * 0.018;
+      char.leftPupil.position.x = lookX;
+      char.rightPupil.position.x = lookX;
+
+      // 2. Comical Waddle Walk vs Idle Breathing
+      if (isMoving) {
+        const freq = isFast ? 14 : 7.8;
+        const swing = isFast ? 0.72 : 0.42;
+        char.walkPhase += dt * freq;
+
+        // Leg & Arm Swing
+        char.leftLeg.rotation.x = Math.sin(char.walkPhase) * swing;
+        char.rightLeg.rotation.x = -Math.sin(char.walkPhase) * swing;
+        char.leftArm.rotation.x = -Math.sin(char.walkPhase) * swing * 0.75;
+        if (!char.isGuard) {
+          char.rightArm.rotation.x = Math.sin(char.walkPhase) * swing * 0.75;
+        }
+
+        // Signature Act Normal side-to-side torso wobble + vertical bounce!
+        char.bodyGroup.rotation.z = Math.sin(char.walkPhase) * (isFast ? 0.11 : 0.06);
+        char.bodyGroup.position.y = Math.abs(Math.sin(char.walkPhase)) * 0.05;
+      } else {
+        char.leftLeg.rotation.x *= 0.85;
+        char.rightLeg.rotation.x *= 0.85;
+        char.leftArm.rotation.x *= 0.85;
+        if (!char.isGuard) {
+          char.rightArm.rotation.x *= 0.85;
+        }
+        char.bodyGroup.rotation.z *= 0.85;
+        // Subtle idle breathing bob
+        char.bodyGroup.position.y = Math.sin(nowSec * 2.5 + char.walkPhase) * 0.015;
+      }
+
+      // 3. Sneaky Steal Reach-Out Animation (Local Player)
+      if (char === localChar && state.stealAnimTimer > 0) {
+        state.stealAnimTimer -= dt;
+        char.rightArm.rotation.x = -Math.PI * 0.65;
+        char.bodyGroup.rotation.x = 0.18;
+      } else if (char === localChar) {
+        char.bodyGroup.rotation.x *= 0.85;
+      }
+    }
+
+    // --- 9. REAL MULTIPLAYER (PEERJS WEBRTC DATA + VOICE MIC) ---
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let r = '';
+      for (let i = 0; i < 5; i++) r += chars[Math.floor(Math.random() * chars.length)];
+      return r;
+    }
+
+    function broadcastPacket(packet) {
+      Object.values(state.connections).forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(packet); } catch (e) {}
+        }
+      });
+    }
+
+    function updateConnectedCounter() {
+      const count = 1 + Object.keys(state.remotePlayers).length;
+      document.getElementById('hud-players-count').textContent = `${count} متصل`;
+    }
+
+    function setupDataConnection(conn) {
+      conn.on('open', () => {
+        state.connections[conn.peer] = conn;
+        // Send our intro info
+        conn.send({
+          type: 'hello',
+          name: state.playerName,
+          presetIndex: state.presetIndex,
+          screen: state.screen,
+          selectedMap: state.selectedMap
+        });
+        // If we have mic active, call the newly joined peer
+        if (state.localStream && state.peer) {
+          const call = state.peer.call(conn.peer, state.localStream);
+          handleIncomingVoiceCall(call);
+        }
+      });
+
+      conn.on('data', (data) => {
+        if (!data || !data.type) return;
+        if (data.type === 'hello') {
+          if (!state.remotePlayers[conn.peer]) {
+            const pObj = createActNormalCharacter(CHARACTER_PRESETS[data.presetIndex || 0], false, data.name || 'صديق');
+            scene.add(pObj.root);
+            state.remotePlayers[conn.peer] = {
+              name: data.name || 'صديق',
+              presetIndex: data.presetIndex || 0,
+              x: 0, y: 0, z: 2, rotY: 0,
+              isMoving: false,
+              speaking: false,
+              char: pObj
+            };
+            updateConnectedCounter();
+            appendChatMessage('النظام', `انضم اللاعب (${data.name}) إلى الغرفة!`, true);
+            showToast(`👋 انضم ${data.name} إلى الغرفة!`, 'success');
+          }
+        } else if (data.type === 'move') {
+          const rp = state.remotePlayers[conn.peer];
+          if (rp) {
+            rp.x = data.x;
+            rp.z = data.z;
+            rp.rotY = data.rotY;
+            rp.isMoving = data.isMoving;
+            rp.speaking = data.speaking;
+            if (rp.presetIndex !== data.presetIndex) {
+              rp.presetIndex = data.presetIndex;
+              const oldPos = rp.char.root.position.clone();
+              scene.remove(rp.char.root);
+              rp.char = createActNormalCharacter(CHARACTER_PRESETS[rp.presetIndex], false, rp.name);
+              rp.char.root.position.copy(oldPos);
+              scene.add(rp.char.root);
+            }
+          }
+        } else if (data.type === 'chat') {
+          appendChatMessage(data.sender, data.text, false);
+        } else if (data.type === 'start_match') {
+          state.selectedMap = data.map;
+          state.matchDurationMins = data.duration;
+          state.botCount = data.bots;
+          state.guardMaxAmmo = data.ammo;
+          // Joiner takes opposite role to Host so one is Thief and one is Guard!
+          const assignedRole = data.hostRole === 'thief' ? 'guard' : 'thief';
+          startMatchSession(assignedRole, false);
+        }
+      });
+
+      conn.on('close', () => {
+        const rp = state.remotePlayers[conn.peer];
+        if (rp) {
+          appendChatMessage('النظام', `غادر اللاعب (${rp.name}) الغرفة.`, true);
+          scene.remove(rp.char.root);
+          delete state.remotePlayers[conn.peer];
+        }
+        delete state.connections[conn.peer];
+        updateConnectedCounter();
+      });
+    }
+
+    function handleIncomingVoiceCall(call) {
+      if (!call) return;
+      call.on('stream', (remoteStream) => {
+        const audio = document.createElement('audio');
+        audio.srcObject = remoteStream;
+        audio.autoplay = true;
+        audio.playsInline = true;
+        document.body.appendChild(audio);
+      });
+    }
+
+    function initPeerNetwork(customRoomCode = null) {
+      if (state.peer) {
+        try { state.peer.destroy(); } catch (e) {}
+      }
+      const code = customRoomCode || generateRoomCode();
+      state.roomCode = code;
+      state.isHost = !customRoomCode;
+      const peerId = `actnormal-room-${code}`;
+
+      document.getElementById('hud-room-code').textContent = code;
+
+      try {
+        // Host binds exact room ID; Joiner binds random ID and connects to Host ID
+        const peer = state.isHost ? new Peer(peerId) : new Peer();
+        state.peer = peer;
+
+        peer.on('open', (id) => {
+          state.myPeerId = id;
+          if (!state.isHost) {
+            const conn = peer.connect(peerId, { reliable: true });
+            setupDataConnection(conn);
+          }
+        });
+
+        peer.on('connection', (conn) => {
+          setupDataConnection(conn);
+        });
+
+        peer.on('call', (call) => {
+          call.answer(state.localStream || undefined);
+          handleIncomingVoiceCall(call);
+        });
+
+        peer.on('error', (err) => {
+          console.warn('PeerJS notice:', err.type);
+        });
+      } catch (e) {
+        console.warn('PeerJS fallback:', e);
+      }
+    }
+
+    // Voice Microphone Toggle
+    async function toggleVoiceMic() {
+      sfx.playClick();
+      const btn = document.getElementById('btn-toggle-mic');
+      const icon = document.getElementById('mic-icon');
+      const label = document.getElementById('mic-label');
+
+      if (!state.micEnabled) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          state.localStream = stream;
+          state.micEnabled = true;
+          localChar.micRing.visible = true;
+          icon.textContent = '🟢';
+          label.textContent = 'المايك مفتوح [V]';
+          btn.classList.add('border-emerald-400', 'text-emerald-300');
+          showToast('🎙️ تم فتح الميكروفون! أصدقاؤك يسمعونك الآن', 'success');
+
+          // Call all connected friends
+          if (state.peer) {
+            Object.keys(state.connections).forEach(pid => {
+              const call = state.peer.call(pid, stream);
+              handleIncomingVoiceCall(call);
+            });
+          }
+        } catch (err) {
+          showToast('⚠️ تعذر الوصول للميكروفون، تأكد من صلاحيات المتصفح', 'warn');
+        }
+      } else {
+        if (state.localStream) {
+          state.localStream.getTracks().forEach(t => t.stop());
+          state.localStream = null;
+        }
+        state.micEnabled = false;
+        localChar.micRing.visible = false;
+        icon.textContent = '🎙️';
+        label.textContent = 'المايك مغلق [V]';
+        btn.classList.remove('border-emerald-400', 'text-emerald-300');
+        showToast('🔇 تم كتم الميكروفون', 'info');
+      }
+    }
+
+    // --- 10. SCREEN TRANSITIONS: TITLE -> 3D LOBBY ROOM -> MATCH ---
+    function enterLobbyRoom(joinCode = null) {
+      sfx.playClick();
+      state.playerName = document.getElementById('input-player-name').value.trim() || 'لاعب';
+      state.screen = 'lobby';
+
+      document.getElementById('screen-title').classList.add('hidden');
+      document.getElementById('modal-gameover').classList.add('hidden');
+      document.getElementById('hud-overlay').classList.remove('hidden');
+      document.getElementById('hud-overlay').classList.add('flex');
+
+      // Hide match-specific HUD items while in Lobby
+      document.getElementById('hud-match-stats').classList.add('hidden');
+      document.getElementById('hud-match-stats').classList.remove('flex');
+      document.getElementById('btn-back-lobby').classList.add('hidden');
+      document.getElementById('btn-hud-morph').classList.add('hidden');
+      document.getElementById('btn-hud-flash').classList.add('hidden');
+      document.getElementById('btn-hud-shoot').classList.add('hidden');
+
+      clearBots();
+      buildLobbyRoom();
+      rebuildLocalChar(false);
+      localChar.root.position.set(0, 0, 2.5);
+      localChar.root.rotation.y = Math.PI;
+
+      if (!state.peer || joinCode) {
+        initPeerNetwork(joinCode);
+      }
+
+      showToast('🏠 دخلت غرفة الانتظار! اقترب من الكمبيوتر واضغط E', 'info');
+    }
+
+    function startMatchSession(role = state.role, broadcastToFriends = true) {
+      sfx.playClick();
+      state.screen = 'match';
+      state.role = role;
+      state.roundTimeLeft = state.matchDurationMins * 60;
+      state.whistleTimeLeft = 40;
+      state.stolenCount = 0;
+      state.guardAmmo = state.guardMaxAmmo;
+      state.guardReload = 0;
+      state.morphCooldown = 0;
+      state.flashCooldown = 0;
+
+      document.getElementById('modal-computer').classList.add('hidden');
+      document.getElementById('modal-computer').classList.remove('flex');
+      document.getElementById('modal-gameover').classList.add('hidden');
+
+      // Show Match HUD
+      document.getElementById('hud-match-stats').classList.remove('hidden');
+      document.getElementById('hud-match-stats').classList.add('flex');
+      document.getElementById('btn-back-lobby').classList.remove('hidden');
+
+      const isThief = role === 'thief';
+      document.getElementById('hud-role-emoji').textContent = isThief ? '🕵️' : '👮';
+      document.getElementById('hud-role-name').textContent = isThief ? 'أنت الحرامي!' : 'أنت الشرطي!';
+      document.getElementById('hud-whistle-card').classList.toggle('hidden', !isThief);
+      document.getElementById('hud-ammo-card').classList.toggle('hidden', isThief);
+
+      document.getElementById('btn-hud-morph').classList.toggle('hidden', !isThief);
+      document.getElementById('btn-hud-flash').classList.toggle('hidden', !isThief);
+      document.getElementById('btn-hud-shoot').classList.toggle('hidden', isThief);
+
+      buildMatchMap(state.selectedMap);
+      rebuildLocalChar(!isThief);
+      localChar.root.position.set(0, 0, 5);
+      spawnMatchBots();
+
+      if (broadcastToFriends) {
+        broadcastPacket({
+          type: 'start_match',
+          map: state.selectedMap,
+          duration: state.matchDurationMins,
+          bots: state.botCount,
+          ammo: state.guardMaxAmmo,
+          hostRole: role
+        });
+      }
+
+      updateHUD();
+      showToast(isThief ? '🕵️ تصرف طبيعي! اسرق 6 أغراض قبل انتهاء الوقت' : '👮 راقب الموظفين واكشف الحرامي!', 'warn');
+    }
+
+    function endMatchSession(won, title, desc) {
+      if (state.screen !== 'match') return;
+      state.screen = 'gameover';
+      document.getElementById('modal-gameover').classList.remove('hidden');
+      document.getElementById('modal-gameover').classList.add('flex');
+      document.getElementById('end-emoji').textContent = won ? '🏆' : '🚨';
+      document.getElementById('end-title').textContent = title;
+      document.getElementById('end-desc').textContent = desc;
+      document.getElementById('end-stolen').textContent = `${state.stolenCount} / ${state.targetSteals}`;
+      document.getElementById('end-map').textContent = state.selectedMap.toUpperCase();
+    }
+
+    // --- 11. GAMEPLAY INTERACTIONS (PC, WARDROBE, STEAL, MORPH, FLASH, SHOOT) ---
+    function canStepTo(x, z) {
+      const limit = state.screen === 'lobby' ? 7.8 : 15.2;
+      if (x < -limit || x > limit || z < -limit || z > limit) return false;
+      for (const c of colliders) {
+        if (x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) return false;
+      }
+      return true;
+    }
+
+    function handleInteractKey() {
+      if (state.screen === 'lobby') {
+        const px = localChar.root.position.x;
+        const pz = localChar.root.position.z;
+        for (const z of interactZones) {
+          if (Math.hypot(z.x - px, z.z - pz) <= z.radius) {
+            sfx.playClick();
+            if (z.type === 'computer') {
+              document.getElementById('modal-computer').classList.remove('hidden');
+              document.getElementById('modal-computer').classList.add('flex');
+            } else if (z.type === 'wardrobe') {
+              renderWardrobePresets();
+              document.getElementById('modal-wardrobe').classList.remove('hidden');
+              document.getElementById('modal-wardrobe').classList.add('flex');
+            }
+            return;
+          }
+        }
+        showToast('اقترب من الكمبيوتر أو خزانة الملابس واضغط E', 'info');
+      } else if (state.screen === 'match' && state.role === 'thief') {
+        // Steal nearest treasure
+        const px = localChar.root.position.x;
+        const pz = localChar.root.position.z;
+        let best = null;
+        let bestD = 2.5;
+        for (const item of stealables) {
+          if (item.stolen) continue;
+          const d = Math.hypot(item.x - px, item.z - pz);
+          if (d < bestD) { bestD = d; best = item; }
+        }
+        if (!best) {
+          showToast('اقترب من أحد الأغراض لسرقته!', 'info');
+          return;
+        }
+        best.stolen = true;
+        best.mesh.visible = false;
+        state.stolenCount++;
+        state.whistleTimeLeft = 40; // Reset 40s whistle!
+        state.stealAnimTimer = 0.45; // Trigger arm reach animation!
+        localChar.whistleRing.visible = false;
+        sfx.playStealPop();
+        updateHUD();
+        showToast(`🎒 سرقت (${best.name})! تم تصفير عداد الصفارة`, 'success');
+
+        if (state.stolenCount >= state.targetSteals) {
+          endMatchSession(true, 'فاز الحرامي! 🕵️‍♂️', 'تمكنت من سرقة جميع الأغراض والتخفي ببراعة!');
+        }
+      }
+    }
+
+    function performMorph() {
+      if (state.screen !== 'match' || state.role !== 'thief') return;
+      if (state.morphCooldown > 0) {
+        showToast(`انتظر ${Math.ceil(state.morphCooldown)} ثانية للتنكر`, 'info');
+        return;
+      }
+      let closest = null;
+      let minD = 4.2;
+      for (const b of aiBots) {
+        if (b.isGuard) continue;
+        const d = b.char.root.position.distanceTo(localChar.root.position);
+        if (d < minD) { minD = d; closest = b; }
+      }
+      if (!closest) {
+        showToast('اقترب من أي موظف لنسخ شكله!', 'info');
+        return;
+      }
+      const idx = CHARACTER_PRESETS.findIndex(p => p.id === closest.char.preset.id);
+      if (idx !== -1) state.presetIndex = idx;
+      rebuildLocalChar(false);
+      state.morphCooldown = 12;
+      sfx.playStealPop();
+      showToast('🎭 تم نسخ مظهر الموظف بنجاح!', 'success');
+    }
+
+    function performFlashbang() {
+      if (state.screen !== 'match' || state.role !== 'thief') return;
+      if (state.flashCooldown > 0) {
+        showToast(`انتظر ${Math.ceil(state.flashCooldown)} ثانية للفلاش`, 'info');
+        return;
+      }
+      state.flashCooldown = 18;
+      sfx.playFlash();
+      const ov = document.getElementById('flash-overlay');
+      ov.style.opacity = '0.7';
+      setTimeout(() => { ov.style.opacity = '0'; }, 350);
+      aiBots.forEach(b => {
+        if (b.isGuard) { b.wait = 5.0; b.suspicion = 0; }
+      });
+      showToast('⚡ قنبلة فلاش! تم تشويش الشرطي لـ 5 ثوانٍ', 'warn');
+    }
+
+    function performGuardShoot() {
+      if (state.screen !== 'match' || state.role !== 'guard') return;
+      if (state.guardReload > 0) {
+        showToast(`سلاحك معطل مؤقتاً! انتظر ${Math.ceil(state.guardReload)} ثوانٍ`, 'warn');
+        return;
+      }
+      if (state.guardAmmo <= 0) return;
+
+      sfx.playShoot();
+      const forward = new THREE.Vector3(Math.sin(state.camYaw), 0, Math.cos(state.camYaw)).normalize();
+      const origin = localChar.root.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+
+      let hitBot = null;
+      let bestDist = 15;
+      for (const b of aiBots) {
+        const toB = b.char.root.position.clone().add(new THREE.Vector3(0, 1.2, 0)).sub(origin);
+        const proj = toB.dot(forward);
+        if (proj > 0 && proj < bestDist) {
+          const perp = toB.clone().sub(forward.clone().multiplyScalar(proj)).length();
+          if (perp < 0.65) { bestDist = proj; hitBot = b; }
+        }
+      }
+
+      if (hitBot && hitBot.isAIThief) {
+        endMatchSession(true, 'فاز الشرطي! 👮‍♂️', 'تمكنت من إصابة الحرامي المتخفي بدقة!');
+      } else {
+        state.guardAmmo--;
+        state.guardReload = 3.5;
+        updateHUD();
+        if (hitBot) {
+          hitBot.char.root.rotation.z = Math.PI / 2;
+          hitBot.wait = 999;
+          showToast('❌ خطأ! أصبت موظفاً بريئاً!', 'danger');
+        } else {
+          showToast('⚠️ طلقة ضائعة! انتبه لطلقاتك المتبقية', 'warn');
+        }
+        if (state.guardAmmo <= 0) {
+          endMatchSession(false, 'خسر الشرطي! 💥', 'نفدت طلقاتك دون القبض على الحرامي.');
+        }
+      }
+    }
+
+    // --- 12. UI EVENT LISTENERS & WARDROBE RENDERER ---
+    function renderWardrobePresets() {
+      const container = document.getElementById('presets-list');
+      container.innerHTML = '';
+      CHARACTER_PRESETS.forEach((p, idx) => {
+        const active = idx === state.presetIndex;
+        const btn = document.createElement('button');
+        btn.className = `text-right p-3.5 rounded-2xl border-2 transition-all flex items-start gap-3 ${
+          active ? 'border-amber-400 bg-amber-500/20' : 'border-gray-700 bg-gray-900/80 hover:border-gray-500'
+        }`;
+        btn.innerHTML = `
+          <div class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center font-black text-lg border border-white/20" style="background:${p.shirt}">
+            ${p.glasses ? '👓' : (p.mustache ? '🥸' : '😐')}
+          </div>
+          <div>
+            <div class="font-black text-sm text-white">${p.name}</div>
+            <p class="text-[11px] text-gray-300 mt-0.5 leading-snug">${p.desc}</p>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          state.presetIndex = idx;
+          rebuildLocalChar(false);
+          sfx.playClick();
+          renderWardrobePresets();
+          showToast(`تم اختيار مظهر: ${p.name}`, 'success');
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // Title Buttons
+    document.getElementById('btn-continue-lobby').addEventListener('click', () => enterLobbyRoom(null));
+    document.getElementById('btn-join-friend-room').addEventListener('click', () => {
+      const code = document.getElementById('input-join-code').value.trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('أدخل رمز الغرفة المكون من 5 أحرف', 'warn');
+        return;
+      }
+      enterLobbyRoom(code);
+    });
+
+    // Copy Room Code
+    document.getElementById('btn-copy-room').addEventListener('click', () => {
+      const code = state.roomCode || '';
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      sfx.playClick();
+      showToast(`📋 تم نسخ رمز الغرفة (${code})! أرسله لصديقك`, 'success');
+    });
+
+    // Mic & Chat
+    document.getElementById('btn-toggle-mic').addEventListener('click', toggleVoiceMic);
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      appendChatMessage(state.playerName, txt, false);
+      broadcastPacket({ type: 'chat', sender: state.playerName, text: txt });
+    });
+
+    // Computer Modal Controls
+    document.getElementById('btn-close-computer').addEventListener('click', () => {
+      document.getElementById('modal-computer').classList.add('hidden');
+      document.getElementById('modal-computer').classList.remove('flex');
+    });
+    document.getElementById('btn-close-wardrobe').addEventListener('click', () => {
+      document.getElementById('modal-wardrobe').classList.add('hidden');
+      document.getElementById('modal-wardrobe').classList.remove('flex');
+    });
+
+    // Map Cards Selection
+    document.querySelectorAll('.map-card').forEach(card => {
+      card.addEventListener('click', () => {
+        sfx.playClick();
+        document.querySelectorAll('.map-card').forEach(c => {
+          c.classList.remove('border-amber-400', 'bg-amber-500/15');
+          c.classList.add('border-gray-700', 'bg-gray-900/70');
+        });
+        card.classList.remove('border-gray-700', 'bg-gray-900/70');
+        card.classList.add('border-amber-400', 'bg-amber-500/15');
+        state.selectedMap = card.dataset.map;
+      });
+    });
+
+    // PC Role & Sliders
+    document.querySelectorAll('.pc-role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.playClick();
+        document.querySelectorAll('.pc-role-btn').forEach(b => {
+          b.classList.remove('bg-amber-500', 'text-gray-950', 'font-black');
+          b.classList.add('bg-gray-800', 'text-gray-300', 'font-bold');
+        });
+        btn.classList.add('bg-amber-500', 'text-gray-950', 'font-black');
+        state.role = btn.dataset.role;
+      });
+    });
+
+    document.getElementById('range-thieves').addEventListener('input', (e) => {
+      state.thievesCount = Number(e.target.value);
+      document.getElementById('val-thieves-count').textContent = `${state.thievesCount} حرامي`;
+    });
+    document.getElementById('range-duration').addEventListener('input', (e) => {
+      state.matchDurationMins = Number(e.target.value);
+      document.getElementById('val-duration').textContent = `${state.matchDurationMins} دقائق`;
+    });
+    document.getElementById('range-bots').addEventListener('input', (e) => {
+      state.botCount = Number(e.target.value);
+      document.getElementById('val-bots').textContent = `${state.botCount} موظف`;
+    });
+    document.getElementById('range-ammo').addEventListener('input', (e) => {
+      state.guardMaxAmmo = Number(e.target.value);
+      document.getElementById('val-ammo').textContent = `${state.guardMaxAmmo} طلقات`;
+    });
+
+    document.getElementById('btn-pc-start-match').addEventListener('click', () => {
+      startMatchSession(state.role, true);
+    });
+
+    // HUD Action Buttons
+    document.getElementById('btn-hud-interact').addEventListener('click', handleInteractKey);
+    document.getElementById('btn-hud-morph').addEventListener('click', performMorph);
+    document.getElementById('btn-hud-flash').addEventListener('click', performFlashbang);
+    document.getElementById('btn-hud-shoot').addEventListener('click', performGuardShoot);
+    document.getElementById('btn-hud-walkmode').addEventListener('click', () => {
+      state.isSlowWalk = !state.isSlowWalk;
+      document.getElementById('txt-walk-mode').textContent = state.isSlowWalk ? 'مشي طبيعي' : 'ركض سريع';
+      showToast(state.isSlowWalk ? '🚶 مشي طبيعي (مطابق لسرعة البوتات)' : '🏃 ركض سريع (قد يشك بك الشرطي!)', 'info');
+    });
+
+    document.getElementById('btn-back-lobby').addEventListener('click', () => enterLobbyRoom(null));
+    document.getElementById('btn-return-lobby-end').addEventListener('click', () => enterLobbyRoom(null));
+    document.getElementById('btn-exit-title').addEventListener('click', () => {
+      state.screen = 'title';
+      document.getElementById('hud-overlay').classList.add('hidden');
+      document.getElementById('screen-title').classList.remove('hidden');
+    });
+
+    function updateHUD() {
+      const m = String(Math.floor(Math.max(0, state.roundTimeLeft) / 60)).padStart(2, '0');
+      const s = String(Math.floor(Math.max(0, state.roundTimeLeft) % 60)).padStart(2, '0');
+      document.getElementById('hud-timer-clock').textContent = `${m}:${s}`;
+      document.getElementById('hud-whistle-clock').textContent = `${Math.ceil(Math.max(0, state.whistleTimeLeft))}s`;
+      document.getElementById('hud-stolen-progress').textContent = `المسروقات: ${state.stolenCount} / ${state.targetSteals}`;
+      document.getElementById('hud-ammo-count').textContent = `${state.guardAmmo} / ${state.guardMaxAmmo}`;
+      document.getElementById('txt-morph-cd').textContent = state.morphCooldown > 0 ? `تنكر (${Math.ceil(state.morphCooldown)}s)` : 'تنكر [Q]';
+      document.getElementById('txt-flash-cd').textContent = state.flashCooldown > 0 ? `فلاش (${Math.ceil(state.flashCooldown)}s)` : 'فلاش [F]';
+    }
+
+    // --- 13. KEYBOARD, MOUSE & TOUCH INPUTS ---
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        if (e.code === 'Escape') document.activeElement.blur();
+        return;
+      }
+      state.keys[e.code] = true;
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        document.getElementById('chat-input').focus();
+      } else if (e.code === 'KeyE') {
+        handleInteractKey();
+      } else if (e.code === 'KeyQ') {
+        performMorph();
+      } else if (e.code === 'KeyF') {
+        performFlashbang();
+      } else if (e.code === 'KeyV') {
+        toggleVoiceMic();
+      } else if (e.code === 'Space' && state.screen === 'match' && state.role === 'guard') {
+        performGuardShoot();
+      }
+    });
+    window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
+
+    let isDragging = false, prevX = 0, prevY = 0;
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      state.camYaw -= (e.clientX - prevX) * 0.0065;
+      state.camPitch = Math.max(0.08, Math.min(0.85, state.camPitch + (e.clientY - prevY) * 0.005));
+      prevX = e.clientX; prevY = e.clientY;
+    });
+    canvas.addEventListener('click', () => {
+      if (state.screen === 'match' && state.role === 'guard') performGuardShoot();
+    });
+
+    // Touch Camera & Joystick
+    let camTouch = null, tPrevX = 0, tPrevY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) {
+        if (camTouch === null) { camTouch = t.identifier; tPrevX = t.clientX; tPrevY = t.clientY; }
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouch) {
+          state.camYaw -= (t.clientX - tPrevX) * 0.008;
+          state.camPitch = Math.max(0.08, Math.min(0.85, state.camPitch + (t.clientY - tPrevY) * 0.006));
+          tPrevX = t.clientX; tPrevY = t.clientY;
+        }
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) if (t.identifier === camTouch) camTouch = null;
+    });
+
+    const joyEl = document.getElementById('touch-joystick');
+    const knobEl = document.getElementById('touch-knob');
+    let joyId = null;
+    function moveJoy(cx, cy) {
+      const r = joyEl.getBoundingClientRect();
+      const maxR = r.width / 2 - 16;
+      let dx = cx - (r.left + r.width / 2);
+      let dy = cy - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      state.joy.x = dx / maxR;
+      state.joy.y = dy / maxR;
+    }
+    joyEl.addEventListener('touchstart', (e) => { e.stopPropagation(); joyId = e.changedTouches[0].identifier; moveJoy(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
+    joyEl.addEventListener('touchmove', (e) => { e.stopPropagation(); for (const t of e.changedTouches) if (t.identifier === joyId) moveJoy(t.clientX, t.clientY); }, { passive: true });
+    joyEl.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; knobEl.style.transform = 'translate(0,0)'; state.joy = { x: 0, y: 0 }; } });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- 14. MAIN 60FPS ANIMATION & SIMULATION LOOP ---
+    buildLobbyRoom(); // Showcase character inside 3D room behind Title Screen immediately!
+    let lastTime = performance.now();
+    let netSyncAccum = 0;
+    let hudSyncAccum = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const nowSec = now * 0.001;
+      lastTime = now;
+
+      if (state.screen === 'title') {
+        const angle = nowSec * 0.35;
+        camera.position.set(Math.sin(angle) * 3.6, 1.9, 2.5 + Math.cos(angle) * 3.6);
+        camera.lookAt(0, 1.35, 2.5);
+        updateCharacterAnimation(localChar, false, false, dt, nowSec);
+      } else if (state.screen === 'lobby' || state.screen === 'match') {
+        // 1. Movement Input
+        let fwd = 0, right = 0;
+        if (state.keys['KeyW'] || state.keys['ArrowUp']) fwd += 1;
+        if (state.keys['KeyS'] || state.keys['ArrowDown']) fwd -= 1;
+        if (state.keys['KeyD'] || state.keys['ArrowRight']) right += 1;
+        if (state.keys['KeyA'] || state.keys['ArrowLeft']) right -= 1;
+        fwd -= state.joy.y;
+        right += state.joy.x;
+
+        const fast = state.keys['ShiftLeft'] || state.keys['ShiftRight'] || !state.isSlowWalk;
+        const speed = fast ? 4.4 : 2.15;
+        const len = Math.hypot(fwd, right);
+        let moving = false;
+
+        if (len > 0.08) {
+          moving = true;
+          const nf = fwd / Math.max(1, len);
+          const nr = right / Math.max(1, len);
+          const fx = Math.sin(state.camYaw), fz = Math.cos(state.camYaw);
+          const rx = -Math.cos(state.camYaw), rz = Math.sin(state.camYaw);
+          const vx = (fx * nf + rx * nr) * speed * dt;
+          const vz = (fz * nf + rz * nr) * speed * dt;
+
+          const nx = localChar.root.position.x + vx;
+          const nz = localChar.root.position.z + vz;
+          if (canStepTo(nx, localChar.root.position.z)) localChar.root.position.x = nx;
+          if (canStepTo(localChar.root.position.x, nz)) localChar.root.position.z = nz;
+          localChar.root.rotation.y = Math.atan2(vx, vz);
+
+          if (fast && state.screen === 'match' && state.role === 'thief') {
+            aiBots.forEach(b => {
+              if (b.isGuard && b.char.root.position.distanceTo(localChar.root.position) < 9) {
+                b.suspicion = Math.min(100, b.suspicion + dt * 35);
+              }
+            });
+          }
+        }
+        updateCharacterAnimation(localChar, moving, fast, dt, nowSec);
+
+        // 2. Contextual Prompt Check
+        const promptEl = document.getElementById('interact-prompt');
+        if (state.screen === 'lobby') {
+          let foundZone = null;
+          for (const z of interactZones) {
+            if (Math.hypot(z.x - localChar.root.position.x, z.z - localChar.root.position.z) <= z.radius) {
+              foundZone = z; break;
+            }
+          }
+          if (foundZone) {
+            promptEl.textContent = foundZone.prompt;
+            promptEl.classList.remove('hidden');
+          } else {
+            promptEl.classList.add('hidden');
+          }
+        } else if (state.screen === 'match') {
+          // Match Timers
+          state.roundTimeLeft -= dt;
+          if (state.roundTimeLeft <= 0) {
+            endMatchSession(state.role === 'guard', state.role === 'guard' ? 'فاز الشرطي! ⏳' : 'انتهى الوقت! ⏳', 'انتهت مدة الجولة المحددة.');
+          }
+          if (state.morphCooldown > 0) state.morphCooldown = Math.max(0, state.morphCooldown - dt);
+          if (state.flashCooldown > 0) state.flashCooldown = Math.max(0, state.flashCooldown - dt);
+          if (state.guardReload > 0) state.guardReload = Math.max(0, state.guardReload - dt);
+
+          // 40-Second Whistle Rule
+          if (state.role === 'thief') {
+            state.whistleTimeLeft -= dt;
+            if (state.whistleTimeLeft <= 0) {
+              state.whistleTimeLeft = 40;
+              sfx.playWhistle();
+              localChar.whistleRing.visible = true;
+              setTimeout(() => { if (localChar) localChar.whistleRing.visible = false; }, 3500);
+              showToast('📢 صفّرت شخصيتك! لقد تأخرت في السرقة والشرطي سمعك!', 'danger');
+              aiBots.forEach(b => {
+                if (b.isGuard) {
+                  b.target = { x: localChar.root.position.x, z: localChar.root.position.z };
+                  b.suspicion = Math.min(100, b.suspicion + 65);
+                }
+              });
+            }
+            let nearItem = null;
+            for (const item of stealables) {
+              if (!item.stolen && Math.hypot(item.x - localChar.root.position.x, item.z - localChar.root.position.z) < 2.5) {
+                nearItem = item; break;
+              }
+            }
+            if (nearItem) {
+              promptEl.textContent = `🎒 [E] سرقة (${nearItem.name})`;
+              promptEl.classList.remove('hidden');
+            } else {
+              promptEl.classList.add('hidden');
+            }
+          } else {
+            promptEl.classList.add('hidden');
+          }
+
+          // AI Bots Simulation
+          for (const b of aiBots) {
+            if (b.wait > 0) {
+              b.wait -= dt;
+              updateCharacterAnimation(b.char, false, false, dt, nowSec);
+              continue;
+            }
+            if (b.isGuard) {
+              if (b.shootCd > 0) b.shootCd -= dt;
+              if (b.suspicion >= 100 && b.shootCd <= 0) {
+                b.shootCd = 3;
+                b.suspicion = 40;
+                sfx.playShoot();
+                if (b.char.root.position.distanceTo(localChar.root.position) < 9.5) {
+                  endMatchSession(false, 'تم القبض عليك! 🔫', 'كشف الشرطي تصرفاتك وأطلق عليك النار!');
+                }
+              }
+            }
+            if (b.isAIThief) {
+              b.stealCooldown -= dt;
+              if (b.stealCooldown <= 0) {
+                b.stealCooldown = 18;
+                const avail = stealables.filter(s => !s.stolen);
+                if (avail.length > 0) {
+                  const pick = avail[Math.floor(Math.random() * avail.length)];
+                  pick.stolen = true;
+                  pick.mesh.visible = false;
+                  state.stolenCount++;
+                  sfx.playStealPop();
+                  showToast(`🚨 تم سرقة (${pick.name})! راقب الموظفين!`, 'danger');
+                  if (state.stolenCount >= state.targetSteals) {
+                    endMatchSession(false, 'هرب الحرامي! 🕵️‍♂️', 'سرق الحرامي 6 أغراض دون أن تكشفه.');
+                  }
+                }
+              }
+            }
+
+            const dx = b.target.x - b.char.root.position.x;
+            const dz = b.target.z - b.char.root.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.6) {
+              b.wait = 1 + Math.random() * 2.5;
+              b.target = patrolPoints[Math.floor(Math.random() * patrolPoints.length)];
+              updateCharacterAnimation(b.char, false, false, dt, nowSec);
+            } else {
+              const step = b.speed * dt;
+              const nx = b.char.root.position.x + (dx / dist) * step;
+              const nz = b.char.root.position.z + (dz / dist) * step;
+              if (canStepTo(nx, nz)) {
+                b.char.root.position.x = nx;
+                b.char.root.position.z = nz;
+                b.char.root.rotation.y = Math.atan2(dx, dz);
+                updateCharacterAnimation(b.char, true, false, dt, nowSec);
+              } else {
+                b.target = patrolPoints[Math.floor(Math.random() * patrolPoints.length)];
+              }
+            }
+          }
+
+          hudSyncAccum += dt;
+          if (hudSyncAccum >= 0.2) { hudSyncAccum = 0; updateHUD(); }
+        }
+
+        // 3. Remote Multiplayer Friends Interpolation & Sync
+        Object.values(state.remotePlayers).forEach(rp => {
+          rp.char.root.position.lerp(new THREE.Vector3(rp.x, 0, rp.z), 0.25);
+          rp.char.root.rotation.y = rp.rotY;
+          rp.char.micRing.visible = !!rp.speaking;
+          updateCharacterAnimation(rp.char, rp.isMoving, false, dt, nowSec);
+        });
+
+        netSyncAccum += dt;
+        if (netSyncAccum >= 0.06) {
+          netSyncAccum = 0;
+          broadcastPacket({
+            type: 'move',
+            x: localChar.root.position.x,
+            z: localChar.root.position.z,
+            rotY: localChar.root.rotation.y,
+            isMoving: moving,
+            speaking: state.micEnabled,
+            presetIndex: state.presetIndex
+          });
+        }
+
+        // 4. Third-Person Follow Camera
+        const dist = 3.6;
+        const height = 2.05 + Math.sin(state.camPitch) * 1.4;
+        const cx = localChar.root.position.x - Math.sin(state.camYaw) * dist;
+        const cz = localChar.root.position.z - Math.cos(state.camYaw) * dist;
+        camera.position.lerp(new THREE.Vector3(cx, height, cz), 0.2);
+        camera.lookAt(
+          localChar.root.position.x + Math.sin(state.camYaw) * 2.0,
+          1.45,
+          localChar.root.position.z + Math.cos(state.camYaw) * 2.0
+        );
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
